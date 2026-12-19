@@ -17,6 +17,7 @@ class LoginView(TokenObtainPairView):
 
 
 urlpatterns = [
+    path("api/intelligence/", include("intelligence.urls")),
     path("api/expenses/", include("expenses.urls")),
 
     # Administration
@@ -65,3 +66,4 @@ urlpatterns = [
         include("customers.urls")
     ),
 ]
+
