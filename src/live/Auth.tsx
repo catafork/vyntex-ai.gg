@@ -1,0 +1,14 @@
+import {useState} from "react";
+import {Link,useNavigate} from "react-router-dom";
+import {ArrowLeft, ArrowRight, Globe2, Store, ShieldCheck, ChartNoAxesCombined, Boxes} from "lucide-react";
+import {useLive} from "./Session";
+import {register, type Row} from "./api";
+import {Fields,type Field} from "./UI";
+export const accountFields:Field[]=[
+ {key:"shop_name",title:"Shop name",required:true},{key:"owner_name",title:"Owner name",required:true},{key:"username",title:"Username",required:true},{key:"password",title:"Password",type:"password",required:true},{key:"email",title:"Email",type:"email",required:true},{key:"phone",title:"Phone",type:"tel",required:true},{key:"address",title:"Address",required:true},{key:"business_type",title:"Business type",required:true}
+];
+export default function Auth({creating=false}:{creating?:boolean}){
+ const {login,t,toggle,lang}=useLive(); const nav=useNavigate();const [busy,setBusy]=useState(false),[err,setErr]=useState("");
+ async function submit(r:Row){setBusy(true);setErr("");try{if(creating)await register(r); const user=await login(r.username,r.password);nav(user.is_admin?"/platform-admin":"/live",{replace:true});}catch(e){setErr((e as Error).message)}finally{setBusy(false)}}
+ return <main className="lv-auth"><div className="lv-auth-brand"><Link to="/" className="lv-brand"><span className="lv-mark"><Store size={23}/></span> VYNTEX<span> AI</span></Link><div className="lv-auth-pitch"><span className="lv-eyebrow">VYNTEX / NEPAL</span><h1>{t("Manage your shop with clear numbers.")}</h1><div className="lv-auth-benefits">{[[Boxes,"Products"],[ChartNoAxesCombined,"Sales and profit"],[ShieldCheck,"Your data stays in your own shop."]].map(([I,s],i)=>{const Icon=I as typeof Store;return <div key={i}><Icon size={21}/>{t(String(s))}</div>})}</div></div><Link className="lv-back" to="/"><ArrowLeft size={15}/>{t("Back to home")}</Link></div><div className="lv-auth-form"><div className="lv-auth-top"><button className="lv-button" onClick={toggle}><Globe2 size={17}/>{lang==="en"?"नेपाली":"English"}</button></div><div className="lv-auth-inner"><h2>{t(creating?"Register your shop":"Sign in to your shop")}</h2><p>{t(creating?"Create a retailer account":"Use your Django account to enter.")}</p>{err&&<div role="alert" className="lv-error">{err}</div>}<Fields key={String(creating)} fields={creating?accountFields:[{key:"username",title:"Username",required:true},{key:"password",title:"Password",type:"password",required:true}]} initial={{business_type:"Grocery Store"}} onSubmit={submit} action={creating?"Create account":"Sign in"} busy={busy}/><div className="lv-auth-links"><Link to={creating?"/login":"/setup"}>{t(creating?"Sign in":"Create account")}<ArrowRight size={16}/></Link><Link to="/app">{t("Try the demo")}</Link></div><small>{t("No password is stored in this browser.")}</small></div></div></main>
+}

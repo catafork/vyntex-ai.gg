@@ -369,7 +369,7 @@ export default function Shell() {
           </div>
         </header>
         <main className="page-area">
-          <Outlet key={activeId} />
+          <div className="demo-live-banner">Demo workspace · sample data stored in this browser <Link to="/login">Open your real shop →</Link></div><Outlet key={activeId} />
         </main>
         <footer className="app-footer">
           <span>VYNTEX AI · Retail intelligence</span>

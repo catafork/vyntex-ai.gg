@@ -1,3 +1,6 @@
+import { LiveProvider } from "./live/Session";
+import Auth from "./live/Auth";
+import Live from "./live/Live";
 import Intelligence from "./pages/Intelligence";
 import CatalogTools from "./pages/CatalogTools";
 import { Admin, POS, Warehouse } from "./pages/Operations";
@@ -17,12 +20,14 @@ import Settings from "./pages/Settings";
 import { Toasts } from "./components/ui";
 export default function App() {
   return (
-    <>
+    <LiveProvider>
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Setup />} />
-        <Route path="/setup" element={<Setup />} />
+        <Route path="/login" element={<Auth />} />
+        <Route path="/register" element={<Auth creating />} />
+        <Route path="/setup" element={<Auth creating />} />
+        <Route path="/live/*" element={<Live key="retailer"/>} />
+        <Route path="/platform-admin/*" element={<Live key="admin" admin/>} />
         <Route path="/app" element={<Shell />}>
           <Route index element={<Dashboard />} />
           <Route path="admin" element={<Admin/>}/><Route path="pos" element={<POS/>}/><Route path="warehouse" element={<Warehouse/>}/>
@@ -45,6 +50,6 @@ export default function App() {
       </Routes>
       <Toasts />
       <ThemeToggle />
-    </>
+    </LiveProvider>
   );
 }

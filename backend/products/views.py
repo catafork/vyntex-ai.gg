@@ -3,6 +3,16 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import serializers
+from django.db.models import F
+from django.utils import timezone
+
+class StockTransferSerializer(serializers.Serializer):
+    quantity = serializers.IntegerField(min_value=1)
+    direction = serializers.ChoiceField(choices=["shop", "warehouse"])
+
 from .models import Product
 from .serializers import ProductSerializer
 
@@ -84,3 +94,57 @@ class ProductViewSet(viewsets.ModelViewSet):
         instance.save(
             update_fields=["is_active", "updated_at"]
         )
+
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def transfer(self, request, pk=None):
+        product = self.get_object()
+        serializer = StockTransferSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        count = serializer.validated_data["quantity"]
+        direction = serializer.validated_data["direction"]
+        source, dest = ("warehouse_quantity", "stock_quantity") if direction == "shop" else ("stock_quantity", "warehouse_quantity")
+        updated = self.get_queryset().filter(pk=product.pk, **{source + "__gte": count}).update(**{
+            source: F(source) - count, dest: F(dest) + count, "updated_at": timezone.now()
+        })
+        if not updated:
+            raise ValidationError("Not enough stock at the source.")
+        product.refresh_from_db()
+        return Response(self.get_serializer(product).data)
+
+    @action(detail=False, methods=["post"], url_path="import-csv")
+    @transaction.atomic
+    def import_csv(self, request):
+        import csv
+        import io
+
+        content = request.data.get("csv")
+        retailer = request.data.get("retailer")
+        if not isinstance(content, str) or len(content) > 2_000_000:
+            raise ValidationError("Choose a CSV file smaller than 2 MB.")
+        reader = csv.DictReader(io.StringIO(content.lstrip("\ufeff")), strict=True)
+        required = {"name", "sku", "category", "purchase_price", "selling_price"}
+        if not reader.fieldnames or not required.issubset(reader.fieldnames):
+            raise ValidationError("CSV needs name, sku, category, purchase_price and selling_price columns.")
+        optional = {"barcode", "brand", "stock_quantity", "warehouse_quantity",
+                    "minimum_stock", "supplier", "expiry_date"}
+        count = 0
+        try:
+            for index, row in enumerate(reader, 2):
+                if index > 2001:
+                    raise ValidationError("Import a maximum of 2,000 products per file.")
+                data = {k: row[k] for k in required | optional if k in row and row[k] not in ("", None)}
+                data["retailer"] = retailer
+                serializer = self.get_serializer(data=data)
+                if not serializer.is_valid():
+                    raise ValidationError({"row": index, "errors": serializer.errors})
+                try:
+                    serializer.save()
+                except IntegrityError:
+                    raise ValidationError({"row": index, "error": "Duplicate SKU or invalid product."})
+                count += 1
+        except csv.Error as exc:
+            raise ValidationError("Invalid CSV: " + str(exc))
+        if not count:
+            raise ValidationError("No products found in the file.")
+        return Response({"imported": count}, status=201)

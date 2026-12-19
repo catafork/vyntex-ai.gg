@@ -1,4 +1,4 @@
-﻿from rest_framework.views import APIView
+from rest_framework.views import APIView
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
@@ -58,3 +58,44 @@ class AdminProfileView(APIView):
             "role": "platform_administrator",
             "is_admin": True
         })
+
+
+from rest_framework import generics, serializers, status
+from retailers.models import Retailer
+from retailers.serializers import RegisterSerializer
+from django.db import IntegrityError
+
+
+class AdminRetailerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Retailer
+        fields = ["id", "shop_name", "owner_name", "email", "phone",
+                  "address", "business_type", "is_active", "created_at"]
+
+
+class AdminRetailersView(generics.ListCreateAPIView):
+    permission_classes = [IsPlatformAdministrator]
+    queryset = Retailer.objects.order_by("-created_at")
+    serializer_class = AdminRetailerSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            retailer = serializer.save()
+        except IntegrityError:
+            raise ValidationError("That account could not be created.")
+        return Response(AdminRetailerSerializer(retailer).data, status=status.HTTP_201_CREATED)
+
+
+class AdminRetailerStatusView(generics.UpdateAPIView):
+    permission_classes = [IsPlatformAdministrator]
+    queryset = Retailer.objects.all()
+    http_method_names = ["patch", "options"]
+
+    class StatusSerializer(serializers.ModelSerializer):
+        class Meta:
+            model = Retailer
+            fields = ["is_active"]
+
+    serializer_class = StatusSerializer

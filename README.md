@@ -1,3 +1,7 @@
+# VYNTEX AI — Live Retail & Admin
+
+**For the real Django-connected website, follow [LIVE-SETUP.md](LIVE-SETUP.md).** The original standalone sample workspace described below remains available at `/#/app` and does not use the real database.
+
 # VYNTEX AI — Retail intelligence frontend
 
 Standalone frontend prototype for local retail. React + TypeScript + Vite, Tailwind CSS, Framer Motion, Recharts and Lucide icons.

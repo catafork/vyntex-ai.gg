@@ -2,6 +2,7 @@ from django.db import transaction
 from django.db.models import F
 from django.core.exceptions import ValidationError
 from decimal import Decimal
+from django.utils import timezone
 
 from products.models import Product
 from customers.models import Customer
@@ -67,6 +68,9 @@ def create_sale(
 
         if product is None:
             raise ValidationError("Invalid product.")
+
+        if product.expiry_date and product.expiry_date < timezone.localdate():
+            raise ValidationError(f"{product.name} has expired.")
 
         updated = Product.objects.filter(
             id=product.id,

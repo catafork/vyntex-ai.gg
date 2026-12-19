@@ -1,0 +1,56 @@
+export type Row = Record<string, any>;
+const BASE = (import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
+let access = "", refresh = "";
+let refreshing: Promise<boolean> | null = null;
+let generation = 0;
+export function clearSession() { access = ""; refresh = ""; generation++; refreshing = null; }
+export function hasSession() { return Boolean(access); }
+function explain(value: any): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(explain).join(" • ");
+  if (value && typeof value === "object") return Object.entries(value).map(([k,v]) => k === "detail" || k === "non_field_errors" ? explain(v) : k.replaceAll("_"," ") + ": " + explain(v)).join(" • ");
+  return "Request failed";
+}
+async function request(path: string, method: string, body?: any, token?: string) {
+  try {
+    return await fetch(BASE + path, {method, headers: {"Accept":"application/json", ...(body === undefined ? {} : {"Content-Type":"application/json"}), ...(token ? {"Authorization":"Bearer "+token} : {})}, body: body === undefined ? undefined : JSON.stringify(body)});
+  } catch { throw new Error("Cannot reach the shop server. Check Django is running and your connection. If a change was being saved, refresh before trying again."); }
+}
+async function decode(res: Response) {
+  const body = res.status === 204 ? null : await res.json().catch(()=>null);
+  if (!res.ok) throw new Error(body ? explain(body) : "Server error ("+res.status+")");
+  return body;
+}
+export async function signIn(username:string,password:string) {
+  clearSession();
+  const data = await decode(await request("/auth/login/","POST",{username,password}));
+  access=data.access; refresh=data.refresh;
+  try { return await api("/auth/me/"); } catch(e) { clearSession(); throw e; }
+}
+export async function register(data:Row) { return decode(await request("/retailers/register/","POST",data)); }
+export async function api(path:string,method="GET",body?:any):Promise<any> {
+  const old = access;
+  const g = generation;
+  let res=await request(path,method,body,old);
+  if(res.status===401 && refresh && g === generation) {
+    if (old === access) {
+      if(!refreshing) refreshing=(async()=>{
+        try { const d=await decode(await request("/auth/refresh/","POST",{refresh})); if(g!==generation) return false; access=d.access; return true; } catch { return false; }
+        finally {if(g===generation)refreshing=null;}
+      })();
+      if(!await refreshing) { if(g===generation) clearSession(); throw new Error("Your session ended. Please sign in again."); }
+    }
+    if(g===generation) res=await request(path,method,body,access);
+  }
+  return decode(res);
+}
+export async function list(path:string):Promise<Row[]> {
+  const all:Row[]=[]; let page=1;
+  while(true) {
+    const result=await api(path+(path.includes("?")?"&":"?")+"page="+page);
+    if(Array.isArray(result)) return result;
+    all.push(...result.results);
+    if(!result.next) return all;
+    page++;
+  }
+}

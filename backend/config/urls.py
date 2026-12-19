@@ -1,4 +1,4 @@
-﻿from django.contrib import admin
+from django.contrib import admin
 from django.urls import path, include
 
 from rest_framework.throttling import ScopedRateThrottle
@@ -16,7 +16,10 @@ class LoginView(TokenObtainPairView):
     throttle_scope = "login"
 
 
+from .identity import IdentityView
+
 urlpatterns = [
+    path("api/auth/me/", IdentityView.as_view()),
     path("api/intelligence/", include("intelligence.urls")),
     path("api/expenses/", include("expenses.urls")),
 

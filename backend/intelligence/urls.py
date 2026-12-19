@@ -1,13 +1,15 @@
-﻿from django.urls import path
+from django.urls import path
 
 from .views import DashboardView, ForecastView
 
 from .admin_views import (
     AdminDashboardView,
-    AdminProfileView,
+    AdminProfileView, AdminRetailersView, AdminRetailerStatusView,
 )
 
 urlpatterns = [
+    path("admin/retailers/", AdminRetailersView.as_view()),
+    path("admin/retailers/<int:pk>/", AdminRetailerStatusView.as_view()),
 
     path(
         "dashboard/",

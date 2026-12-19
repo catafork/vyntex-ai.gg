@@ -392,7 +392,7 @@ export function Landing() {
           <div className="board-kpi"><small>Revenue · last 7 days</small><strong>{npr(salesSeries(workspace.sales, 7).reduce((sum, day) => sum + day.revenue, 0))}</strong></div>
           <div className="board-chart" aria-label="Seven day revenue chart">{salesSeries(workspace.sales, 7).map((day, i, days) => <div className="board-column" key={day.day}><small>{npr(day.revenue)}</small><div className="board-bar-track"><motion.div initial={{scaleY:0}} animate={{scaleY:1}} transition={{delay: i * .07, duration:.5}} style={{height: `${Math.max(2, day.revenue / Math.max(1, ...days.map(d => d.revenue)) * 100)}%`}} /></div><small>{day.day}</small></div>)}</div>
           <div className="board-bottom"><Link to="/app/inventory"><small>Low stock items</small><strong>{lowStock(workspace).length}</strong><ArrowUpRight size={17}/></Link><Link to="/app/sales"><small>Recorded sales</small><strong>{workspace.sales.length}</strong><ArrowUpRight size={17}/></Link></div>
-          <Link className="board-link" to="/app">Explore your dashboard <ArrowRight size={17}/></Link>
+          <Link className="board-link" to="/app">Explore demo dashboard <ArrowRight size={17}/></Link>
         </div>
         <motion.div
           className="vx-intro"
@@ -414,7 +414,7 @@ export function Landing() {
           </p>
           <div className="vx-ctas">
             <Link className="vx-button primary" to="/app">
-              {workspace.fixture ? "Explore live demo" : "Open workspace"}{" "}
+              {workspace.fixture ? "Explore demo" : "Open workspace"}{" "}
               <ArrowRight size={20} />
             </Link>
             <button className="vx-button quiet" onClick={() => setTour(true)}>
