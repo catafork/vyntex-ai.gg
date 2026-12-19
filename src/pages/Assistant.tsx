@@ -3,6 +3,7 @@ import {
   Sparkles,
   Send,
   Trash2,
+  Loader2,
   PackageSearch,
   WalletCards,
   TrendingUp,
@@ -11,125 +12,58 @@ import {
 import { motion } from "framer-motion";
 import { PageHeading, Panel, Button, Notice } from "../components/ui";
 import { useWorkspace } from "../lib/store";
+import { askDemoGemini } from "../live/api";
 import {
   buildSmartBuyPlan,
   lowStock,
   topProducts,
   totalCredit,
   revenue,
-  npr,
   inventoryValue,
   activeProducts,
 } from "../lib/domain";
 import type { Workspace } from "../lib/types";
 type Message = { role: "user" | "assistant"; text: string };
-function answer(q: string, w: Workspace) {
-  const s = q.toLowerCase();
-  if (/buy|budget|restock|purchase/.test(s)) {
-    const m = s.match(/\b(\d[\d,]*(?:\.\d+)?)\b/);
-    const budget = m ? Number(m[1].replaceAll(",", "")) : 10000;
-    try {
-      const p = buildSmartBuyPlan(w, budget, 14);
-      return (
-        "With " +
-        npr(p.budget) +
-        " and a 14-day target, the calculated plan allocates " +
-        npr(p.spent, 2) +
-        " and leaves " +
-        npr(p.remaining, 2) +
-        ".\n\n" +
-        (p.lines.length
-          ? p.lines
-              .slice(0, 6)
-              .map(
-                (l) =>
-                  "• " +
-                  l.product.name +
-                  " — " +
-                  l.quantity +
-                  " units (" +
-                  npr(l.cost) +
-                  ")",
-              )
-              .join("\n")
-          : "No eligible items in the current budget.") +
-        "\n\nOpen SmartBuy for the full plan and reasoning."
-      );
-    } catch {
-      return "Please enter a positive budget in NPR.";
-    }
+function buildDemoContext(w: Workspace): Record<string, unknown> {
+  const low = lowStock(w).map((p) => ({
+    name: p.name,
+    stock: p.stock,
+    min_stock: p.minStock,
+  }));
+  const top = topProducts(w)
+    .filter((x) => x.units > 0)
+    .slice(0, 10)
+    .map((x) => ({ name: x.product.name, units_sold_30_days: x.units }));
+  let smartBuy10k: unknown = null;
+  try {
+    const p = buildSmartBuyPlan(w, 10000, 14);
+    smartBuy10k = {
+      budget_npr: p.budget,
+      allocated_npr: p.spent,
+      remaining_npr: p.remaining,
+      items: p.lines.slice(0, 8).map((l) => ({
+        name: l.product.name,
+        quantity: l.quantity,
+        cost_npr: l.cost,
+      })),
+    };
+  } catch {
+    smartBuy10k = null;
   }
-  if (/stock|inventory|low/.test(s)) {
-    const l = lowStock(w);
-    return l.length
-      ? "These " +
-          l.length +
-          " items are at or below their configured minimum:\n\n" +
-          l
-            .map(
-              (p) =>
-                "• " +
-                p.name +
-                " — " +
-                p.stock +
-                " in stock / " +
-                p.minStock +
-                " minimum",
-            )
-            .join("\n")
-      : "All active products are above their minimum thresholds.";
-  }
-  if (/credit|udhaaro|debt|balance/.test(s))
-    return (
-      "The current recorded outstanding Udhaaro balance is " +
-      npr(totalCredit(w), 2) +
-      ". Open the Udhaaro page to see individual customer balances and record payments."
-    );
-  if (/slow|least/.test(s)) {
-    const t = topProducts(w).slice().reverse().slice(0, 5);
-    return t.length
-      ? "Lowest recorded units sold over the last 30 days:\n\n" +
-          t
-            .map((x) => "• " + x.product.name + " — " + x.units + " units")
-            .join("\n")
-      : "No active products to analyze.";
-  }
-  if (/summary|overview|business/.test(s))
-    return (
-      "Business summary from your workspace:\n\n• Active products: " +
-      activeProducts(w).length +
-      "\n• Inventory value: " +
-      npr(inventoryValue(w.products)) +
-      "\n• 7-day revenue: " +
-      npr(revenue(w.sales, 7)) +
-      "\n• Low-stock products: " +
-      lowStock(w).length +
-      "\n• Outstanding Udhaaro: " +
-      npr(totalCredit(w)) +
-      "."
-    );
-  if (/best|popular|top|selling|demand/.test(s)) {
-    const t = topProducts(w)
-      .filter((x) => x.units > 0)
-      .slice(0, 5);
-    return t.length
-      ? "Top products by units sold over the last 30 days:\n\n" +
-          t
-            .map((x) => "• " + x.product.name + " — " + x.units + " units")
-            .join("\n")
-      : "There are no product sales in the last 30 days.";
-  }
-  if (/sale|revenue|income|performance/.test(s))
-    return (
-      "Recorded revenue is " +
-      npr(revenue(w.sales, 1), 2) +
-      " today, " +
-      npr(revenue(w.sales, 7), 2) +
-      " over 7 days and " +
-      npr(revenue(w.sales, 30), 2) +
-      " over 30 days. These amounts include recorded credit sales, so revenue is not the same as cash collected."
-    );
-  return "I can answer demo questions about low stock, purchasing budgets, recorded sales, top products and Udhaaro. Try “What should I buy with NPR 10,000?” or “Which products are low in stock?”";
+  return {
+    shop_name: w.shop.name,
+    currency: "NPR",
+    active_products: activeProducts(w).length,
+    inventory_value_npr: inventoryValue(w.products),
+    revenue_today_npr: revenue(w.sales, 1),
+    revenue_7_days_npr: revenue(w.sales, 7),
+    revenue_30_days_npr: revenue(w.sales, 30),
+    low_stock_count: low.length,
+    low_stock_items: low.slice(0, 15),
+    top_products_30_days: top,
+    outstanding_udhaaro_npr: totalCredit(w),
+    sample_smartbuy_plan_npr_10000: smartBuy10k,
+  };
 }
 const prompts = [
   {
@@ -157,19 +91,36 @@ export default function Assistant() {
   const { workspace: w } = useWorkspace();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const tail = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (messages.length)
+    if (messages.length || loading)
       tail.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [messages]);
-  const send = (q: string) => {
-    if (!q.trim()) return;
-    setMessages((m) => [
-      ...m,
-      { role: "user", text: q.trim() },
-      { role: "assistant", text: answer(q, w) },
-    ]);
+  }, [messages, loading]);
+  const send = async (q: string) => {
+    const text = q.trim();
+    if (!text || loading) return;
+    const history = messages.slice(-12).map((m) => ({
+      role: m.role,
+      text: m.text.slice(0, 12000),
+    }));
+    setMessages((m) => [...m, { role: "user", text }]);
     setInput("");
+    setError("");
+    setLoading(true);
+    try {
+      const response = await askDemoGemini(text, buildDemoContext(w), history);
+      setMessages((m) => [...m, { role: "assistant", text: response.insights }]);
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : "AI service temporarily unavailable.",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
   return (
     <div className="stack">
@@ -181,17 +132,25 @@ export default function Assistant() {
           <Button
             variant="secondary"
             icon={<Trash2 size={16} />}
-            onClick={() => setMessages([])}
-            disabled={!messages.length}
+            onClick={() => {
+              setMessages([]);
+              setError("");
+            }}
+            disabled={!messages.length || loading}
           >
             Clear chat
           </Button>
         }
       />
       <Notice>
-        Local demo assistant: answers supported questions using workspace
-        calculations. Claude and conversational AI are not connected yet.
+        Connected to Google Gemini through your Django backend using this demo
+        workspace's sample data.
       </Notice>
+      {error && (
+        <Notice tone="warning">
+          {error}
+        </Notice>
+      )}
       <Panel className="assistant-panel">
         <div className="chat-area">
           {!messages.length ? (
@@ -203,7 +162,7 @@ export default function Assistant() {
               <p>Start with a question about your shop.</p>
               <div className="prompt-grid">
                 {prompts.map((p) => (
-                  <button key={p.label} onClick={() => send(p.q)}>
+                  <button key={p.label} disabled={loading} onClick={() => send(p.q)}>
                     <p.icon size={22} />
                     <strong>{p.label}</strong>
                     <span>{p.q}</span>
@@ -228,12 +187,23 @@ export default function Assistant() {
                 </span>
                 <div>
                   <small>
-                    {m.role === "assistant" ? "Vyntex · Local demo" : "You"}
+                    {m.role === "assistant" ? "Vyntex AI · Google Gemini" : "You"}
                   </small>
                   <p>{m.text}</p>
                 </div>
               </motion.div>
             ))
+          )}
+          {loading && (
+            <div className="message message-assistant">
+              <span className="chat-avatar">
+                <Loader2 size={18} />
+              </span>
+              <div>
+                <small>Vyntex AI · Google Gemini</small>
+                <p>Thinking…</p>
+              </div>
+            </div>
           )}
           <div ref={tail} />
         </div>
@@ -246,6 +216,7 @@ export default function Assistant() {
         >
           <input
             value={input}
+            maxLength={2000}
             onChange={(e) => setInput(e.target.value)}
             aria-label="Ask the assistant"
             placeholder="Ask about your shop…"
@@ -253,8 +224,8 @@ export default function Assistant() {
           <Button
             type="submit"
             aria-label="Send message"
-            disabled={!input.trim()}
-            icon={<Send size={19} />}
+            disabled={!input.trim() || loading}
+            icon={loading ? <Loader2 size={19} /> : <Send size={19} />}
           />
         </form>
       </Panel>

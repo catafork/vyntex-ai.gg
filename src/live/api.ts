@@ -335,3 +335,54 @@ export async function askGemini(
 
   return response;
 }
+
+export async function askDemoGemini(
+  question: string,
+  demoData: Record<string, unknown>,
+  history: AIMessage[] = []
+): Promise<AIInsightsResponse> {
+  const cleanQuestion = question.trim();
+
+  if (!cleanQuestion) {
+    throw new Error("Please enter a question.");
+  }
+
+  if (cleanQuestion.length > 2000) {
+    throw new Error("Please keep your question under 2000 characters.");
+  }
+
+  const conversationHistory = history
+    .filter(
+      (message) =>
+        (message.role === "user" ||
+          message.role === "assistant") &&
+        typeof message.text === "string" &&
+        message.text.trim().length > 0
+    )
+    .slice(-12)
+    .map((message) => ({
+      role: message.role,
+      text: message.text.slice(0, 12000),
+    }));
+
+  const response: AIInsightsResponse = await decode(
+    await request("/sales/demo-ai-insights/", "POST", {
+      question: cleanQuestion,
+      demo_data: demoData,
+      history: conversationHistory,
+    })
+  );
+
+  if (
+    !response ||
+    !response.success ||
+    typeof response.insights !== "string" ||
+    !response.insights.trim()
+  ) {
+    throw new Error(
+      "VYNTEX AI could not generate a response. Please try again."
+    );
+  }
+
+  return response;
+}

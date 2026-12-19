@@ -6,10 +6,10 @@ from django.db.models import Sum
 
 from rest_framework import viewsets, status, filters
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
-from rest_framework.throttling import UserRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 
 from retailers.models import Retailer
 from customers.models import Customer
@@ -35,6 +35,99 @@ logger = logging.getLogger(__name__)
 class AIInsightsThrottle(UserRateThrottle):
     scope = "ai_insights"
     rate = "10/min"
+
+
+class DemoAIInsightsThrottle(AnonRateThrottle):
+    scope = "demo_ai_insights"
+    rate = "10/min"
+
+
+def _validate_ai_payload(data):
+    question = data.get("question", "Analyze my business performance.")
+    if (
+        not isinstance(question, str)
+        or not question.strip()
+        or len(question) > 2000
+    ):
+        return None, None, Response(
+            {"detail": "Invalid business question."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    history = data.get("history", [])
+    if not isinstance(history, list) or len(history) > 12:
+        return None, None, Response(
+            {"detail": "Invalid conversation history."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    for message in history:
+        if (
+            not isinstance(message, dict)
+            or message.get("role") not in ("user", "assistant")
+            or not isinstance(message.get("text"), str)
+            or len(message["text"]) > 12000
+        ):
+            return None, None, Response(
+                {"detail": "Invalid conversation message."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+    return question, history, None
+
+
+def _run_gemini_response(question, business_data, history):
+    try:
+        insights = generate_business_insights(
+            question=question.strip(),
+            business_data=business_data,
+            history=history,
+        )
+
+        if not insights:
+            raise GeminiServiceError("Empty AI response.", status_code=503)
+
+        return Response(
+            {
+                "success": True,
+                "provider": "Google Gemini",
+                "assistant": "VYNTEX AI",
+                "question": question,
+                "business_data": business_data,
+                "insights": insights,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    except GeminiConfigError:
+        logger.error("VYNTEX AI request failed: GEMINI_API_KEY is not configured")
+        return Response(
+            {
+                "success": False,
+                "detail": "AI service is not configured. Please contact the administrator.",
+            },
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    except GeminiServiceError as exc:
+        logger.error("VYNTEX AI request failed (%s): %s", exc.status_code, exc)
+        return Response(
+            {
+                "success": False,
+                "detail": str(exc),
+            },
+            status=exc.status_code,
+        )
+
+    except Exception as exc:
+        logger.error("VYNTEX AI request failed (%s)", type(exc).__name__)
+        return Response(
+            {
+                "success": False,
+                "detail": "AI service temporarily unavailable.",
+            },
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
 
 class SaleViewSet(viewsets.ReadOnlyModelViewSet):
@@ -145,40 +238,9 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
     )
     def ai_insights(self, request):
 
-        question = request.data.get(
-            "question",
-            "Analyze my business performance."
-        )
-
-        if (
-            not isinstance(question, str)
-            or not question.strip()
-            or len(question) > 2000
-        ):
-            return Response(
-                {"detail": "Invalid business question."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        history = request.data.get("history", [])
-
-        if not isinstance(history, list) or len(history) > 12:
-            return Response(
-                {"detail": "Invalid conversation history."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        for message in history:
-            if (
-                not isinstance(message, dict)
-                or message.get("role") not in ("user", "assistant")
-                or not isinstance(message.get("text"), str)
-                or len(message["text"]) > 12000
-            ):
-                return Response(
-                    {"detail": "Invalid conversation message."},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+        question, history, error_response = _validate_ai_payload(request.data)
+        if error_response is not None:
+            return error_response
 
         sales = self.get_queryset()
 
@@ -279,64 +341,31 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
             if shop_summaries:
                 business_data["shops"] = shop_summaries
 
-        try:
+        return _run_gemini_response(question, business_data, history)
 
-            insights = generate_business_insights(
-                question=question.strip(),
-                business_data=business_data, history=history
-            )
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="demo-ai-insights",
+        permission_classes=[AllowAny],
+        authentication_classes=[],
+        throttle_classes=[DemoAIInsightsThrottle],
+    )
+    def demo_ai_insights(self, request):
+        question, history, error_response = _validate_ai_payload(request.data)
+        if error_response is not None:
+            return error_response
 
-            if not insights:
-                raise GeminiServiceError("Empty AI response.", status_code=503)
+        import json as _json
 
-            return Response(
-                {
-                    "success": True,
-                    "provider": "Google Gemini",
-                    "assistant": "VYNTEX AI",
-                    "question": question,
-                    "business_data": business_data,
-                    "insights": insights
-                },
-                status=status.HTTP_200_OK
-            )
+        raw_context = request.data.get("demo_data")
+        demo_data = {"workspace": "demo_sample_data"}
+        if isinstance(raw_context, dict):
+            try:
+                encoded = _json.dumps(raw_context, ensure_ascii=False)
+            except (TypeError, ValueError):
+                encoded = ""
+            if 0 < len(encoded) <= 12000:
+                demo_data = {"workspace": "demo_sample_data", **raw_context}
 
-        except GeminiConfigError:
-
-            logger.error("VYNTEX AI request failed: GEMINI_API_KEY is not configured")
-
-            return Response(
-                {
-                    "success": False,
-                    "detail": (
-                        "AI service is not configured. Please contact the administrator."
-                    )
-                },
-                status=status.HTTP_503_SERVICE_UNAVAILABLE
-            )
-
-        except GeminiServiceError as exc:
-
-            logger.error("VYNTEX AI request failed (%s): %s", exc.status_code, exc)
-
-            return Response(
-                {
-                    "success": False,
-                    "detail": str(exc)
-                },
-                status=exc.status_code
-            )
-
-        except Exception as exc:
-
-            logger.error("VYNTEX AI request failed (%s)", type(exc).__name__)
-
-            return Response(
-                {
-                    "success": False,
-                    "detail": (
-                        "AI service temporarily unavailable."
-                    )
-                },
-                status=status.HTTP_503_SERVICE_UNAVAILABLE
-            )
+        return _run_gemini_response(question, demo_data, history)
