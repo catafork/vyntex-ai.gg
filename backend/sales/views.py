@@ -12,6 +12,9 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.throttling import UserRateThrottle
 
 from retailers.models import Retailer
+from customers.models import Customer
+from intelligence.services import build_dashboard
+from intelligence.forecasting import build_forecast
 
 from .models import Sale
 from .serializers import (
@@ -19,7 +22,11 @@ from .serializers import (
     CheckoutSerializer
 )
 from .services import create_sale
-from .ai_service import generate_business_insights
+from .ai_service import (
+    GeminiConfigError,
+    GeminiServiceError,
+    generate_business_insights,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -199,6 +206,79 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
             )
         }
 
+        retailer_id = request.query_params.get("retailer")
+        if retailer_id:
+            retailer = Retailer.objects.filter(
+                id=retailer_id,
+                owner=request.user,
+                is_active=True,
+            ).first()
+            if retailer is not None:
+                dashboard = build_dashboard(retailer, days=30)
+                forecast = build_forecast(retailer)
+                udhaaro_customers = list(
+                    Customer.objects.filter(
+                        retailer=retailer,
+                        is_active=True,
+                        outstanding_balance__gt=0,
+                    )
+                    .order_by("-outstanding_balance")
+                    .values("name", "outstanding_balance", "credit_limit")[:15]
+                )
+                business_data.update({
+                    "shop_name": retailer.shop_name,
+                    "currency": retailer.currency,
+                    "analytics_30_days": {
+                        "summary": dashboard["summary"],
+                        "payment_breakdown": dashboard["charts"]["payment_breakdown"],
+                        "expense_breakdown": dashboard["charts"]["expense_breakdown"],
+                        "top_products": dashboard["charts"]["top_products"],
+                        "inventory_breakdown": dashboard["charts"]["inventory_breakdown"],
+                    },
+                    "inventory_alerts": dashboard["alerts"],
+                    "purchasing_recommendations": {
+                        "model": forecast["model"],
+                        "history_days": forecast["history_days"],
+                        "data_quality": forecast["data_quality"],
+                        "revenue_forecast": forecast["revenue_forecast"],
+                        "recommendation_count": forecast["recommendation_count"],
+                        "recommendations": forecast["recommendations"][:20],
+                        "at_risk_products": [
+                            item for item in forecast["product_forecasts"]
+                            if item["risk_level"] in ("critical", "high", "medium")
+                            or item["recommended_reorder_quantity"] > 0
+                        ][:20],
+                    },
+                    "udhaaro": {
+                        "total_outstanding_balance": str(
+                            dashboard["summary"]["outstanding_credit"]
+                        ),
+                        "repayments_last_30_days": str(
+                            dashboard["summary"]["credit_repayments"]
+                        ),
+                        "customers_with_balance": udhaaro_customers,
+                    },
+                })
+        else:
+            shops = Retailer.objects.filter(
+                owner=request.user,
+                is_active=True,
+            )
+            shop_summaries = []
+            for shop in shops[:10]:
+                dashboard = build_dashboard(shop, days=30)
+                shop_summaries.append({
+                    "shop_name": shop.shop_name,
+                    "currency": shop.currency,
+                    "revenue_30_days": str(dashboard["summary"]["revenue"]),
+                    "net_profit_30_days": str(dashboard["summary"]["net_profit"]),
+                    "low_stock_count": dashboard["summary"]["low_stock_count"],
+                    "out_of_stock_count": dashboard["summary"]["out_of_stock_count"],
+                    "outstanding_credit": str(dashboard["summary"]["outstanding_credit"]),
+                })
+            if shop_summaries:
+                business_data["shops"] = shop_summaries
+
         try:
 
             insights = generate_business_insights(
@@ -207,7 +287,7 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
             )
 
             if not insights:
-                raise RuntimeError("Empty AI response.")
+                raise GeminiServiceError("Empty AI response.", status_code=503)
 
             return Response(
                 {
@@ -221,9 +301,35 @@ class SaleViewSet(viewsets.ReadOnlyModelViewSet):
                 status=status.HTTP_200_OK
             )
 
-        except Exception:
+        except GeminiConfigError:
 
-            logger.exception("VYNTEX AI request failed")
+            logger.error("VYNTEX AI request failed: GEMINI_API_KEY is not configured")
+
+            return Response(
+                {
+                    "success": False,
+                    "detail": (
+                        "AI service is not configured. Please contact the administrator."
+                    )
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+
+        except GeminiServiceError as exc:
+
+            logger.error("VYNTEX AI request failed (%s): %s", exc.status_code, exc)
+
+            return Response(
+                {
+                    "success": False,
+                    "detail": str(exc)
+                },
+                status=exc.status_code
+            )
+
+        except Exception as exc:
+
+            logger.error("VYNTEX AI request failed (%s)", type(exc).__name__)
 
             return Response(
                 {

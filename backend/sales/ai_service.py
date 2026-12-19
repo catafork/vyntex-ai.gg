@@ -3,7 +3,35 @@ import os
 import json
 
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
+
+_timeout_classes = [TimeoutError]
+for _mod_name in ("httpx2", "httpx"):
+    try:
+        _mod = __import__(_mod_name)
+        _exc = getattr(_mod, "TimeoutException", None)
+        if isinstance(_exc, type) and issubclass(_exc, BaseException):
+            _timeout_classes.append(_exc)
+    except ImportError:
+        pass
+_TIMEOUT_ERRORS = tuple(_timeout_classes)
+
+
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_TIMEOUT_MS = 45000
+
+
+class GeminiConfigError(RuntimeError):
+    """Raised when Gemini backend configuration is missing or invalid."""
+
+
+class GeminiServiceError(RuntimeError):
+    """Raised when the Gemini API request fails with a sanitized error message."""
+
+    def __init__(self, message: str, status_code: int = 503):
+        super().__init__(message)
+        self.status_code = status_code
 
 
 SYSTEM_PROMPT = """
@@ -39,23 +67,33 @@ Your name is VYNTEX AI.
 """
 
 
+def _get_timeout_ms() -> int:
+    raw = os.getenv("GEMINI_TIMEOUT_MS", str(DEFAULT_TIMEOUT_MS)).strip()
+    try:
+        timeout = int(raw)
+    except ValueError:
+        return DEFAULT_TIMEOUT_MS
+    return max(5000, min(timeout, 120000))
+
+
 def generate_business_insights(
     question,
     business_data,
     history=None
 ):
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
 
     if not api_key:
-        raise RuntimeError(
+        raise GeminiConfigError(
             "Gemini API key is not configured."
         )
 
-    client = genai.Client(api_key=api_key)
+    model = (os.getenv("GEMINI_MODEL") or DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    timeout_ms = _get_timeout_ms()
 
-    model = os.getenv(
-        "GEMINI_MODEL",
-        "gemini-2.5-flash"
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=timeout_ms),
     )
 
     contents = []
@@ -95,23 +133,65 @@ def generate_business_insights(
         default=str
     )
 
-    response = client.models.generate_content(
-        model=model,
-        contents=contents,
-        config=types.GenerateContentConfig(
-            system_instruction=(
-                SYSTEM_PROMPT
-                + "\nAuthenticated retailer sales data:\n"
-                + context
-            ),
-            temperature=0.7,
-            max_output_tokens=4096
+    try:
+        response = client.models.generate_content(
+            model=model,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=(
+                    SYSTEM_PROMPT
+                    + "\nAuthenticated retailer business data:\n"
+                    + context
+                ),
+                temperature=0.7,
+                max_output_tokens=4096
+            )
         )
-    )
+    except _TIMEOUT_ERRORS as exc:
+        raise GeminiServiceError(
+            "AI service request timed out. Please try again.",
+            status_code=504,
+        ) from exc
+    except genai_errors.APIError as exc:
+        code = getattr(exc, "code", None)
+        msg_lower = str(getattr(exc, "message", "") or "").lower()
+        if code in (401, 403) or (
+            code == 400 and ("api key" in msg_lower or "api_key_invalid" in msg_lower)
+        ):
+            raise GeminiServiceError(
+                "AI service authentication failed. Verify the backend GEMINI_API_KEY.",
+                status_code=503,
+            ) from exc
+        if code == 404:
+            raise GeminiServiceError(
+                "Configured Gemini model is unavailable.",
+                status_code=503,
+            ) from exc
+        if code == 429:
+            raise GeminiServiceError(
+                "AI service rate limit exceeded. Please try again shortly.",
+                status_code=429,
+            ) from exc
+        if code in (408, 504):
+            raise GeminiServiceError(
+                "AI service request timed out. Please try again.",
+                status_code=504,
+            ) from exc
+        raise GeminiServiceError(
+            "AI service temporarily unavailable.",
+            status_code=503,
+        ) from exc
+    except Exception as exc:
+        raise GeminiServiceError(
+            "AI service temporarily unavailable.",
+            status_code=503,
+        ) from exc
 
-    if not response.text:
-        raise RuntimeError(
-            "Gemini returned an empty response."
+    text = getattr(response, "text", None)
+    if not text or not text.strip():
+        raise GeminiServiceError(
+            "Gemini returned an empty response.",
+            status_code=503,
         )
 
-    return response.text
+    return text
