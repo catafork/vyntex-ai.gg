@@ -1,3 +1,7 @@
+# Command Center edition
+
+For Windows installation, admin features, safety and verification, see [COMMAND-CENTER-SETUP.md](COMMAND-CENTER-SETUP.md). The original VYNTEX retail and demo workspaces remain included.
+
 # VYNTEX AI — Live Retail & Admin
 
 **For the real Django-connected website, follow [LIVE-SETUP.md](LIVE-SETUP.md).** The original standalone sample workspace described below remains available at `/#/app` and does not use the real database.

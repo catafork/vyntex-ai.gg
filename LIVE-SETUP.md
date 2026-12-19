@@ -1,5 +1,7 @@
 # VYNTEX AI — Live Retail & Platform Admin
 
+This full source edition includes the upgraded Platform Command Center. See [COMMAND-CENTER-SETUP.md](COMMAND-CENTER-SETUP.md) for the latest install and verification instructions.
+
 ## Keep your existing files safe
 
 This ZIP is a source update, not a database backup. It intentionally contains no .git directory, Django database, virtual environment, node_modules, private .env files, or test credentials.

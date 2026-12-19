@@ -1,3 +1,4 @@
+import {useLive} from "../live/Session";
 import { Link, useNavigate } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -308,6 +309,7 @@ function Simulator() {
   );
 }
 export function Landing() {
+  const {user:liveUser}=useLive();
   const [menu, setMenu] = useState(false),
     [drop, setDrop] = useState(false),
     [tour, setTour] = useState(false),
@@ -366,10 +368,10 @@ export function Landing() {
           <button onClick={() => jump("planner")}>SmartBuy AI</button>
           <button onClick={() => jump("process")}>How it works</button>
           <button onClick={() => jump("faq")}>FAQ</button>
-          {menu && <Link to="/login">Sign in</Link>}
+          {menu && <Link to={liveUser?.is_admin?"/platform-admin":liveUser?"/live":"/login"}>{liveUser?.is_admin?"Platform admin":liveUser?"My shop":"Sign in"}</Link>}
         </nav>
         <div className="vx-account">
-          <Link to="/login">Sign in</Link>
+          <Link to={liveUser?.is_admin?"/platform-admin":liveUser?"/live":"/login"}>{liveUser?.is_admin?"Platform admin":liveUser?"My shop":"Sign in"}</Link>
           <Link to="/setup" className="vx-button primary">
             Get started <ArrowUpRight size={17} />
           </Link>

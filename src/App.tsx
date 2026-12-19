@@ -1,6 +1,7 @@
 import { LiveProvider } from "./live/Session";
 import Auth from "./live/Auth";
 import Live from "./live/Live";
+import CommandCenter from "./live/CommandCenter";
 import Intelligence from "./pages/Intelligence";
 import CatalogTools from "./pages/CatalogTools";
 import { Admin, POS, Warehouse } from "./pages/Operations";
@@ -27,7 +28,7 @@ export default function App() {
         <Route path="/register" element={<Auth creating />} />
         <Route path="/setup" element={<Auth creating />} />
         <Route path="/live/*" element={<Live key="retailer"/>} />
-        <Route path="/platform-admin/*" element={<Live key="admin" admin/>} />
+        <Route path="/platform-admin/*" element={<CommandCenter/>} />
         <Route path="/app" element={<Shell />}>
           <Route index element={<Dashboard />} />
           <Route path="admin" element={<Admin/>}/><Route path="pos" element={<POS/>}/><Route path="warehouse" element={<Warehouse/>}/>

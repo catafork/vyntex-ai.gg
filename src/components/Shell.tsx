@@ -1,3 +1,4 @@
+import {useLive} from "../live/Session";
 import { useEffect, useMemo, useState } from "react";
 import {
   NavLink,
@@ -73,6 +74,7 @@ const groups = [
 ];
 const routes = groups.flatMap((g) => g.items);
 export default function Shell() {
+  const {user:liveUser}=useLive();
   const { workspace, activeId, retailers, switchRetailer, update } = useWorkspace();
   const { shop } = workspace;
   const [mobile, setMobile] = useState(false);
@@ -369,7 +371,7 @@ export default function Shell() {
           </div>
         </header>
         <main className="page-area">
-          <div className="demo-live-banner">Demo workspace · sample data stored in this browser <Link to="/login">Open your real shop →</Link></div><Outlet key={activeId} />
+          <div className="demo-live-banner">Demo workspace · sample data stored in this browser <Link to={liveUser?.is_admin?"/platform-admin":liveUser?"/live":"/login"}>{liveUser?.is_admin?"Return to platform admin →":"Open your real shop →"}</Link></div><Outlet key={activeId} />
         </main>
         <footer className="app-footer">
           <span>VYNTEX AI · Retail intelligence</span>
