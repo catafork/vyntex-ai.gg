@@ -1,22 +1,67 @@
-"""
-URL configuration for config project.
+﻿from django.contrib import admin
+from django.urls import path, include
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
-from django.contrib import admin
-from django.urls import path
+from rest_framework.throttling import ScopedRateThrottle
+
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView,
+    TokenVerifyView,
+)
+
+
+class LoginView(TokenObtainPairView):
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
+
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path("api/expenses/", include("expenses.urls")),
+
+    # Administration
+    path("admin/", admin.site.urls),
+
+    # Authentication
+    path(
+        "api/auth/login/",
+        LoginView.as_view(),
+        name="token_obtain_pair"
+    ),
+
+    path(
+        "api/auth/refresh/",
+        TokenRefreshView.as_view(),
+        name="token_refresh"
+    ),
+
+    path(
+        "api/auth/verify/",
+        TokenVerifyView.as_view(),
+        name="token_verify"
+    ),
+
+    # Retailer management
+    path(
+        "api/retailers/",
+        include("retailers.urls")
+    ),
+
+    # Product management
+    path(
+        "api/products/",
+        include("products.urls")
+    ),
+
+    # Sales and POS
+    path(
+        "api/sales/",
+        include("sales.urls")
+    ),
+
+    # Customer and Udhaaro management
+    path(
+        "api/customers/",
+        include("customers.urls")
+    ),
 ]
