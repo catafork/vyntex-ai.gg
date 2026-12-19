@@ -1,0 +1,273 @@
+:root {
+  font-family: "Inter Variable", system-ui, sans-serif;
+  --bg: var(--tone-080a16);
+  --surface: var(--tone-121627);
+  --line: var(--tone-2a3046);
+}
+body {
+  background: var(--tone-080a16);
+  -webkit-font-smoothing: antialiased;
+}
+.brand-word {
+  font:
+    750 22px "Space Grotesk Variable",
+    sans-serif;
+  letter-spacing: 0.035em;
+  color: var(--tone-ffffff);
+}
+.brand-word > span {
+  color: var(--tone-ac93ff);
+}
+.brand {
+  gap: 9px;
+}
+.vx-mark {
+  filter: drop-shadow(0 3px 13px var(--tone-7152ff44));
+}
+.sidebar .brand-word {
+  font-size: 18px;
+}
+.sidebar .vx-mark {
+  width: 33px;
+}
+.app-shell,
+.auth-page {
+  background:
+    radial-gradient(ellipse at 78% 0, var(--tone-2a23544a), transparent 50%), var(--tone-090b17);
+}
+.topbar {
+  background: var(--tone-0d0e1eef);
+}
+.sidebar {
+  background: linear-gradient(var(--tone-111324), var(--tone-0d0e1e));
+  border-color: var(--tone-272b43);
+}
+.panel,
+.stat-card,
+.modal,
+.header-popover {
+  background: linear-gradient(142deg, var(--tone-171b30), var(--tone-111426));
+  border-color: var(--tone-2a3046);
+  border-radius: 16px;
+}
+.nav-active,
+.nav-active:hover {
+  background: linear-gradient(100deg, var(--tone-443779), var(--tone-26204b));
+  border-color: var(--tone-524988);
+}
+.nav-active:before {
+  background: var(--tone-bb9eff);
+}
+.btn-primary,
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(115deg, var(--tone-8653e6), var(--tone-6251e1));
+  box-shadow: 0 6px 24px var(--tone-724aff30);
+}
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.16);
+}
+.dashboard-hero,
+.smartbuy-banner {
+  background:
+    radial-gradient(circle at 76% 50%, var(--tone-5d37ae77), transparent 48%),
+    linear-gradient(115deg, var(--tone-1e2351), var(--tone-331d60));
+  border-color: var(--tone-5a4895);
+  border-radius: 18px;
+}
+.dashboard-hero h2 span,
+.smartbuy-banner h2 span {
+  background: linear-gradient(110deg, var(--tone-dcb2ff), var(--tone-a9afff), var(--tone-7adeff));
+  background-clip: text;
+  color: transparent;
+}
+.smartbuy-preview {
+  transform: none;
+  background: var(--tone-100f29bc);
+  border: 1px solid var(--tone-b098ff55);
+}
+.stat-card {
+  transition: border-color 0.24s;
+}
+.stat-card:hover {
+  border-color: var(--tone-6a60a2);
+}
+.stat-value,
+.page-heading h1,
+.panel-heading h2,
+.auth-page h1,
+.auth-page h2,
+.dashboard-hero h2,
+.smartbuy-banner h2 {
+  font-family: "Manrope Variable", sans-serif;
+  font-weight: 760;
+}
+.stat-value,
+.numeric,
+.order-line,
+.preview-cost {
+  font-variant-numeric: tabular-nums;
+}
+.stat-top > span {
+  font-weight: 550;
+  color: var(--tone-c2c8df);
+}
+.auth-visual {
+  background: var(--tone-070918);
+}
+.auth-visual img {
+  object-fit: contain;
+  object-position: center 23%;
+}
+.auth-visual h2 {
+  font-size: clamp(32px, 3vw, 50px);
+}
+.auth-left .brand-word {
+  font-size: 23px;
+}
+.input,
+.search-input {
+  background: var(--tone-0e1222);
+  border-color: var(--tone-333a54);
+}
+.page-area > .stack,
+.page-area > .dashboard,
+.page-area > .panel {
+  animation: show-page 0.35s ease-out;
+}
+@keyframes show-page {
+  from {
+    opacity: 0.3;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 560px) {
+  .header-popover {
+    position: fixed;
+    top: 60px;
+    right: 12px;
+  }
+  .balance-row {
+    flex-wrap: wrap;
+  }
+  .balance-row .btn {
+    padding: 7px;
+  }
+  .heading-actions .btn {
+    white-space: normal;
+  }
+  .invoice-layout .panel-heading {
+    flex-wrap: wrap;
+  }
+}
+@font-face {
+  font-family: "Inter Variable";
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Manrope Variable";
+  src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Space Grotesk Variable";
+  src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+.plan-handoff {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+  flex-wrap: wrap;
+  background: var(--tone-231f43);
+  border: 1px solid var(--tone-544880);
+  padding: 17px;
+  border-radius: 15px;
+}
+.plan-handoff span {
+  color: var(--tone-bdb8d9);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.vx-find {
+  font-weight: 600;
+  color: var(--tone-b1b4cc);
+  font-size: 12px;
+  padding: 9px 2px;
+}
+.command-list button small {
+  color: var(--tone-98b3c9);
+}
+.db-date,
+.db-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.db-date input {
+  max-width: 210px;
+  text-align: center;
+}
+.db-total {
+  margin-block: 16px 10px;
+  padding: 19px 20px 13px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--tone-322758), var(--tone-171c35));
+  border: 1px solid var(--tone-484071);
+}
+.db-total > span,
+.db-note {
+  font-size: 12px;
+  color: var(--tone-b1b7d3);
+  line-height: 1.6;
+}
+.db-note {
+  margin: 12px 0 20px;
+}
+.db-total > strong {
+  display: block;
+  font:
+    750 30px "Manrope Variable",
+    sans-serif;
+  margin: 5px 0 16px;
+  letter-spacing: -0.04em;
+}
+.db-meter {
+  display: flex;
+  background: var(--tone-ffffff12);
+  height: 9px;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.db-line {
+  font-size: 13px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--tone-ffffff12);
+  color: var(--tone-bec3e0);
+}
+.db-line span {
+  flex: 1;
+}
+.db-line b {
+  font-variant-numeric: tabular-nums;
+  color: var(--tone-f2f1ff);
+}
+@media (min-width: 801px) and (max-width: 1150px) {
+  .dashboard .page-heading {
+    align-items: start;
+    flex-direction: column;
+  }
+}

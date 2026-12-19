@@ -1,0 +1,32 @@
+/* My shop: local styles, using the existing application theme. */
+.shop-today{display:grid;gap:18px;min-width:0;margin-bottom:24px;color:var(--ink);font-family:'Inter Variable',system-ui,sans-serif;line-height:1.55;letter-spacing:normal}
+.shop-today .panel{min-width:0;padding:clamp(18px,2.2vw,26px);display:flex;flex-direction:column;gap:12px}
+.shop-today .panel-heading{margin:0 0 5px;gap:12px;align-items:flex-start}
+.shop-today .panel-heading h2{font-size:17px;font-weight:700;line-height:1.45;letter-spacing:-.025em;overflow-wrap:anywhere;color:var(--ink)}
+.shop-today .panel-heading p{font-size:13px;line-height:1.65;color:var(--sub);margin:4px 0 0}
+.shop-today .shop-summary .panel-heading h2{font-size:clamp(22px,2.5vw,30px);letter-spacing:-.035em}
+.shop-today .panel-heading .btn{flex-shrink:0;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.shop-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.shop-today .shop-actions .btn{display:flex;justify-content:flex-start;align-items:center;gap:10px;min-height:60px;padding:12px;white-space:normal;text-align:left;line-height:1.45;font-size:13px;font-weight:650;border:1px solid var(--edge);background:var(--wash);color:var(--ink);border-radius:10px;transition:background .18s,border-color .18s,transform .18s}
+.shop-actions svg{flex:none;color:var(--accent)}
+.shop-today .shop-actions .btn:hover{border-color:var(--accent);transform:translateY(-2px);background:var(--card)}
+.shop-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
+.shop-metrics>div{display:grid;align-content:start;gap:6px;padding:18px;border:1px solid var(--edge);border-radius:12px;background:linear-gradient(135deg,var(--card),var(--wash));min-width:0}
+.shop-metrics h2{font-size:clamp(22px,3vw,34px);font-weight:750;line-height:1.25;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:var(--ink);overflow-wrap:anywhere;margin:0}
+.shop-today small{font-size:12px;color:var(--sub);line-height:1.65;letter-spacing:normal;text-transform:none}
+.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.shop-today .shop-grid .panel>p{margin:0;padding:10px 0;border-bottom:1px solid var(--edge);font-size:13px;line-height:1.65;color:var(--ink);overflow-wrap:anywhere}
+.shop-today .shop-grid .panel>a.btn{align-self:flex-start;margin-top:auto;white-space:normal;min-height:40px}
+.shop-fields{display:grid;gap:12px}
+.shop-fields label{display:grid;gap:6px;font-size:13px;font-weight:600;line-height:1.5;color:var(--ink)}
+.shop-fields .input{height:44px;font-size:14px;font-variant-numeric:tabular-nums}
+.shop-today .shop-grid .panel>.shop-payment{color:var(--sub);padding-top:0}
+.shop-today .shop-grid .panel>.shop-expected,.shop-today .shop-grid .panel>.shop-result{padding:12px 14px;border:1px solid var(--edge);border-radius:9px;background:var(--wash)}
+.shop-today .shop-result strong{color:var(--accent)}
+.shop-today[lang=ne],.shop-today[lang=ne] *{letter-spacing:normal;text-transform:none}
+.shop-today[lang=ne]{font-family:'Inter Variable','Noto Sans Devanagari','Nirmala UI',Mangal,system-ui,sans-serif;line-height:1.7}
+.shop-today :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:1050px){.shop-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.shop-grid{grid-template-columns:1fr}.shop-today .panel{padding:16px}.shop-metrics>div{padding:13px}.shop-today .panel-heading{flex-wrap:wrap}}
+@media(max-width:360px){.shop-metrics,.shop-actions{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.shop-today *{transition:none!important;animation:none!important}}
