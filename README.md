@@ -6,6 +6,32 @@ For Windows installation, admin features, safety and verification, see [COMMAND-
 
 **For the real Django-connected website, follow [LIVE-SETUP.md](LIVE-SETUP.md).** The original standalone sample workspace described below remains available at `/#/app` and does not use the real database.
 
+## Quick Start (One Command on Windows)
+
+After cloning, run from the project root in PowerShell:
+
+```powershell
+.\start.ps1
+```
+
+It automatically creates `backend/.venv`, installs backend & frontend dependencies, prompts privately for `GEMINI_API_KEY` if `backend/.env` is missing, runs migrations, and launches both Django (`http://127.0.0.1:8000`) and React (`http://127.0.0.1:5173/#/login`).
+
+## Gemini AI Assistant Setup (Any Laptop)
+
+For security, `backend/.env` is intentionally excluded from Git so your API key is never exposed. After cloning this repository on any laptop (Windows, macOS, or Linux), run the interactive setup helper once:
+
+```sh
+python backend/setup_env.py
+```
+
+*(On macOS/Linux, use `python3 backend/setup_env.py`.)*
+
+- Input is hidden and saved only to your local, gitignored `backend/.env`.
+- Verify setup anytime (without printing the key) with `python backend/setup_env.py --check`.
+- Alternatively, copy `backend/.env.example` to `backend/.env` and fill in `GEMINI_API_KEY=`.
+- If `backend/.env` is missing, the rest of the app still runs normally and the AI Assistant returns a safe `503` configuration error instead of crashing or returning fake responses.
+- To let others use Gemini with **no local `.env` at all**, deploy the Django backend to a cloud host and set `GEMINI_API_KEY` in the server's secret environment variables.
+
 # VYNTEX AI — Retail intelligence frontend
 
 Standalone frontend prototype for local retail. React + TypeScript + Vite, Tailwind CSS, Framer Motion, Recharts and Lucide icons.
