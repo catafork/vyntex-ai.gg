@@ -1,3 +1,4 @@
+import { LocalText } from "../lib/ne";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import {
@@ -297,10 +298,10 @@ export default function Invoices() {
               <thead>
                 <tr>
                   <th>Invoice</th>
-                  <th>Supplier</th>
-                  <th>Date</th>
+                  <th><LocalText text='Supplier'/></th>
+                  <th><LocalText text='Date'/></th>
                   <th>Units</th>
-                  <th>Total</th>
+                  <th><LocalText text='Total'/></th>
                 </tr>
               </thead>
               <tbody>

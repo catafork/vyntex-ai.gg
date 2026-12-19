@@ -30,3 +30,6 @@
 @media(max-width:700px){.shop-grid{grid-template-columns:1fr}.shop-today .panel{padding:16px}.shop-metrics>div{padding:13px}.shop-today .panel-heading{flex-wrap:wrap}}
 @media(max-width:360px){.shop-metrics,.shop-actions{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.shop-today *{transition:none!important;animation:none!important}}
+.app-shell[lang=ne] {font-family:'Inter Variable','Noto Sans Devanagari','Nirmala UI',Mangal,system-ui,sans-serif;line-height:1.65}
+.app-shell[lang=ne] :is(h1,h2,h3,button,label,th,.eyebrow,.nav-label){letter-spacing:normal;text-transform:none;line-height:1.5}
+.shop-today .shop-grid > .panel{min-width:0}

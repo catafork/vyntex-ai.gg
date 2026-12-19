@@ -1,3 +1,4 @@
+import { LocalText as NepaliText, useNepali } from "../lib/ne";
 import {
   useEffect,
   useId,
@@ -60,7 +61,7 @@ export function Button({
       disabled={props.disabled || loading}
     >
       {loading ? <Loader2 size={17} className="spin" /> : icon}
-      {children}
+      {typeof children === "string" ? <NepaliText text={children}/> : children}
     </button>
   );
 }
@@ -91,8 +92,8 @@ export function PanelHeading({
   return (
     <div className="panel-heading">
       <div>
-        <h2>{title}</h2>
-        {subtitle && <p>{subtitle}</p>}
+        <h2>{<NepaliText text={title}/> }</h2>
+        {subtitle && <p><NepaliText text={subtitle}/></p>}
       </div>
       {action}
     </div>
@@ -117,9 +118,9 @@ export function PageHeading({
       transition={{ duration: 0.25 }}
     >
       <div>
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h1>{title}</h1>
-        {subtitle && <p>{subtitle}</p>}
+        {eyebrow && <div className="eyebrow"><NepaliText text={eyebrow}/></div>}
+        <h1>{<NepaliText text={title}/> }</h1>
+        {subtitle && <p><NepaliText text={subtitle}/></p>}
       </div>
       {actions && <div className="heading-actions">{actions}</div>}
     </motion.div>
@@ -142,18 +143,19 @@ export function Field({
     : fieldId;
   return (
     <div className="field">
-      <label htmlFor={actualId}>{label}</label>
+      <label htmlFor={actualId}>{<NepaliText text={label}/> }</label>
       {elements.map((c) =>
         c === control && isValidElement(c)
           ? cloneElement(c as ReactElement<{ id?: string }>, { id: actualId })
           : c,
       )}
-      {hint && <small>{hint}</small>}
+      {hint && <small><NepaliText text={hint}/></small>}
     </div>
   );
 }
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={"input " + (props.className || "")} />;
+  const tr=useNepali();
+  return <input {...props} placeholder={props.placeholder?tr(props.placeholder):undefined} className={"input " + (props.className || "")} />;
 }
 export function Select({
   children,
@@ -177,12 +179,13 @@ export function SearchInput({
   onChange: (s: string) => void;
   placeholder?: string;
 }) {
+  const tr=useNepali();
   return (
     <div className="search-input">
       <Search size={17} />
       <input
         aria-label={placeholder}
-        placeholder={placeholder}
+        placeholder={tr(placeholder)}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -226,8 +229,8 @@ export function Empty({
   return (
     <div className="empty">
       <div className="empty-icon">{icon ?? <PackageOpen size={29} />}</div>
-      <h3>{title}</h3>
-      <p>{description}</p>
+      <h3>{<NepaliText text={title}/> }</h3>
+      <p><NepaliText text={description}/></p>
       {action}
     </div>
   );
@@ -296,8 +299,8 @@ export function Modal({
       >
         <div className="modal-header">
           <div>
-            <h2>{title}</h2>
-            {subtitle && <p>{subtitle}</p>}
+            <h2>{<NepaliText text={title}/> }</h2>
+            {subtitle && <p><NepaliText text={subtitle}/></p>}
           </div>
           <button
             className="icon-btn"
@@ -370,7 +373,7 @@ export function StatCard({
       transition={{ duration: 0.22 }}
     >
       <div className="stat-top">
-        <span>{label}</span>
+        <span>{<NepaliText text={label}/> }</span>
         <div className="stat-icon">{icon}</div>
       </div>
       <div className="stat-value">

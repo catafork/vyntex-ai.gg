@@ -1,3 +1,4 @@
+import { LocalText } from "../lib/ne";
 import { useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -119,11 +120,11 @@ export function Customers() {
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
+                  <th><LocalText text='Name'/></th>
                   <th>Contact</th>
-                  <th>Note</th>
+                  <th><LocalText text='Note'/></th>
                   <th className="numeric">Outstanding balance</th>
-                  <th className="align-right">Actions</th>
+                  <th className="align-right"><LocalText text='Actions'/></th>
                 </tr>
               </thead>
               <tbody>
@@ -497,11 +498,11 @@ export function Udhaaro() {
             <table>
               <thead>
                 <tr>
-                  <th>Customer</th>
-                  <th>Date</th>
+                  <th><LocalText text='Customer'/></th>
+                  <th><LocalText text='Date'/></th>
                   <th>Type</th>
                   <th>Reference</th>
-                  <th className="numeric">Amount</th>
+                  <th className="numeric"><LocalText text='Amount'/></th>
                 </tr>
               </thead>
               <tbody>

@@ -141,7 +141,7 @@ export default function Shell() {
     navigate(path);
   };
   return (
-    <div className={"app-shell " + (collapsed ? "sidebar-collapsed" : "")}>
+    <div lang={shop.language==="ne"?"ne":"en"} className={"app-shell " + (collapsed ? "sidebar-collapsed" : "")}>
       {mobile && (
         <div className="mobile-overlay" onClick={() => setMobile(false)} />
       )}

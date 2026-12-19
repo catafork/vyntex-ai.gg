@@ -1,3 +1,4 @@
+import { LocalText } from "../lib/ne";
 import RetailAnalytics from "../components/RetailAnalytics";
 import { useState } from "react";
 import {
@@ -129,11 +130,11 @@ export function Forecast() {
             <table>
               <thead>
                 <tr>
-                  <th>Product</th>
+                  <th><LocalText text='Product'/></th>
                   <th>Last 7d</th>
                   <th>Prior 7d</th>
                   <th>Avg units/day</th>
-                  <th>Stock</th>
+                  <th><LocalText text='Stock'/></th>
                   <th>Est. cover</th>
                   <th>Trend</th>
                 </tr>
@@ -301,10 +302,10 @@ export function Analytics() {
           <table>
             <thead>
               <tr>
-                <th>Product</th>
-                <th>Category</th>
-                <th>Units sold</th>
-                <th>Sales revenue</th>
+                <th><LocalText text='Product'/></th>
+                <th><LocalText text='Category'/></th>
+                <th><LocalText text='Units sold'/></th>
+                <th><LocalText text='Sales revenue'/></th>
                 <th>Current stock</th>
               </tr>
             </thead>

@@ -1,3 +1,4 @@
+import { LocalText } from "../lib/ne";
 import LiveAnalytics from "../components/LiveAnalytics";
 import { Link } from "react-router-dom";
 import { useSearchParams } from "react-router-dom";
@@ -271,7 +272,7 @@ export default function Inventory() {
             onChange={(e) => setCat(e.target.value)}
             aria-label="Filter category"
           >
-            <option value="all">All categories</option>
+            <option value="all"><LocalText text='All categories'/></option>
             {cats.map((c) => (
               <option key={c}>{c}</option>
             ))}
@@ -281,8 +282,8 @@ export default function Inventory() {
             onChange={(e) => setStatus(e.target.value)}
             aria-label="Filter stock status"
           >
-            <option value="active">Active products</option>
-            <option value="low">Low stock</option>
+            <option value="active"><LocalText text='Active products'/></option>
+            <option value="low"><LocalText text='Low stock'/></option>
             <option value="archived">Archived</option>
           </Select>
         </div>
@@ -291,14 +292,14 @@ export default function Inventory() {
             <table>
               <thead>
                 <tr>
-                  <th>Product</th>
+                  <th><LocalText text='Product'/></th>
                   <th>SKU</th>
-                  <th>Category</th>
+                  <th><LocalText text='Category'/></th>
                   <th className="numeric">Buy price</th>
                   <th className="numeric">Sell price</th>
-                  <th className="numeric">Stock</th>
-                  <th>Status</th>
-                  <th className="align-right">Actions</th>
+                  <th className="numeric"><LocalText text='Stock'/></th>
+                  <th><LocalText text='Status'/></th>
+                  <th className="align-right"><LocalText text='Actions'/></th>
                 </tr>
               </thead>
               <tbody>
@@ -423,10 +424,10 @@ export default function Inventory() {
               <table>
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Product</th>
+                    <th><LocalText text='Date'/></th>
+                    <th><LocalText text='Product'/></th>
                     <th>Movement</th>
-                    <th>Quantity</th>
+                    <th><LocalText text='Quantity'/></th>
                     <th>Reference</th>
                   </tr>
                 </thead>

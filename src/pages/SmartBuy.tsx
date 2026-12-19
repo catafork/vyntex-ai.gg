@@ -1,3 +1,4 @@
+import { LocalText } from "../lib/ne";
 import { Link, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -248,7 +249,7 @@ export default function SmartBuy() {
                     <tr>
                       <th>Product / priority</th>
                       <th>Buy qty</th>
-                      <th>Unit cost</th>
+                      <th><LocalText text='Unit cost'/></th>
                       <th>Estimated cost</th>
                       <th>Why this item?</th>
                     </tr>

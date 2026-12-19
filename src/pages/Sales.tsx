@@ -1,3 +1,4 @@
+import { LocalText } from "../lib/ne";
 import LiveAnalytics from "../components/LiveAnalytics";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -211,8 +212,8 @@ export default function Sales() {
             aria-label="Payment filter"
           >
             <option value="all">All payment methods</option>
-            <option value="cash">Cash</option>
-            <option value="digital">Digital</option>
+            <option value="cash"><LocalText text='Cash'/></option>
+            <option value="digital"><LocalText text='Digital'/></option>
             <option value="credit">Credit / Udhaaro</option>
           </Select>
         </div>
@@ -222,11 +223,11 @@ export default function Sales() {
               <thead>
                 <tr>
                   <th>Transaction</th>
-                  <th>Date</th>
-                  <th>Products</th>
+                  <th><LocalText text='Date'/></th>
+                  <th><LocalText text='Products'/></th>
                   <th>Payment</th>
-                  <th>Customer</th>
-                  <th className="numeric">Total</th>
+                  <th><LocalText text='Customer'/></th>
+                  <th className="numeric"><LocalText text='Total'/></th>
                   <th />
                 </tr>
               </thead>
@@ -408,7 +409,7 @@ export default function Sales() {
                     setPayment(e.target.value as Sale["payment"])
                   }
                 >
-                  <option value="cash">Cash</option>
+                  <option value="cash"><LocalText text='Cash'/></option>
                   <option value="digital">Digital payment</option>
                   <option value="credit">Credit / Udhaaro</option>
                 </Select>
@@ -472,7 +473,7 @@ export default function Sales() {
             ))}
           </div>
           <div className="sale-total">
-            <span>Total</span>
+            <span><LocalText text='Total'/></span>
             <strong>{npr(detail.total, 2)}</strong>
           </div>
           <div className="modal-actions">
