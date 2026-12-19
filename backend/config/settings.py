@@ -291,3 +291,11 @@ SIMPLE_JWT = {
 # ==================================================
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+CORS_ALLOWED_ORIGINS += [
+    "https://vyntex-frontened.onrender.com",
+]
+
+CSRF_TRUSTED_ORIGINS += [
+    "https://vyntex-frontened.onrender.com",
+    "https://vyntex-ai-gg.onrender.com",
+]
