@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from datetime import timedelta
+import dj_database_url
 from django.core.management.utils import get_random_secret_key
 
 # ==================================================
@@ -51,10 +52,18 @@ if not SECRET_KEY:
         raise RuntimeError("DJANGO_SECRET_KEY must be configured.")
     SECRET_KEY = get_random_secret_key()
 
+def _csv_env(name: str) -> list[str]:
+    return [item.strip() for item in os.environ.get(name, "").split(",") if item.strip()]
+
+
 ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
+    *_csv_env("DJANGO_ALLOWED_HOSTS"),
 ]
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
 
 # ==================================================
 # Applications
@@ -88,6 +97,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -124,12 +134,26 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # ==================================================
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+DATABASE_URL = (os.environ.get("DATABASE_URL") or "").strip()
+
+if DATABASE_URL:
+    _default_ssl = (not DEBUG) or ("render.com" in DATABASE_URL.lower())
+    _ssl_require = os.environ.get("DB_SSL_REQUIRE", str(_default_ssl)).lower() == "true"
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            conn_health_checks=True,
+            ssl_require=_ssl_require,
+        )
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 # ==================================================
 # Password validation
@@ -168,6 +192,18 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 # ==================================================
 # Media files
 # ==================================================
@@ -184,6 +220,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    *_csv_env("DJANGO_CORS_ALLOWED_ORIGINS"),
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -191,7 +228,12 @@ CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    *_csv_env("DJANGO_CSRF_TRUSTED_ORIGINS"),
 ]
+if _render_host:
+    _render_origin = f"https://{_render_host}"
+    if _render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_render_origin)
 
 # ==================================================
 # Django REST Framework
